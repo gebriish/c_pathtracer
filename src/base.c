@@ -1,0 +1,113 @@
+#include "base.h"
+
+///////////////////////////////
+// ~geb: Arena
+
+internal Arena 
+arena_new(usize capacity)
+{
+  Arena result = {
+    .used = 0,
+    .capacity = capacity,
+    .base = malloc(capacity)
+  };
+
+  if (!result.base) {
+    LOG_ERROR("Failed to allocate Arena backing memory");
+    return (Arena){0};
+  }
+
+#if ARENA_ZERO_MEM
+  memset(result.base, 0, capacity);
+#endif
+
+  return result;
+}
+
+internal void 
+arena_delete(Arena *arena) 
+{
+  if (!arena || !arena->base) return;
+
+  free(arena->base);
+
+#if ARENA_ZERO_MEM
+  *arena = (Arena){0};
+#endif
+}
+
+internal void *
+arena_alloc(Arena *arena, usize size)
+{
+  return arena_alloc_aligned(arena, size, WORD_SIZE);
+}
+
+internal void *
+arena_alloc_aligned(Arena *arena, usize size, usize alignment)
+{
+  if (!arena || !arena->base) return NULL;
+
+  usize prev_used = arena->used;
+  usize current_pos  = ALIGN_UP(prev_used, alignment);
+  usize size_aligned = ALIGN_UP(size, alignment);
+
+  if (current_pos + size_aligned > arena->capacity) {
+    LOG_ERROR("Arena ran out of space");
+    return NULL;
+  }
+  
+
+  void *result = arena->base + current_pos;
+  arena->used = current_pos + size_aligned;
+
+  LOG_INFO("Alloc request %ld-bytes", size);
+  LOG_INFO("|\tbump incremented :  %ld-bytes", arena->used - prev_used);
+  LOG_INFO("|\tarena used       :  %ld-bytes", arena->used);
+  return result;
+}
+
+internal void  
+arena_reset(Arena *arena)
+{
+  if (!arena) return;
+
+  arena->used = 0;
+
+#if ARENA_ZERO_MEM
+  memset(arena->base, 0, arena->capacity);
+#endif
+}
+
+internal void 
+arena_reset_to(Arena *arena, usize bookmark)
+{
+  if (!arena || bookmark > arena->used) return;
+
+#if ARENA_ZERO_MEM
+  memset(arena->base + bookmark, 0, arena->used - bookmark);
+#endif
+
+  arena->used = bookmark;
+}
+
+internal usize 
+arena_pos(Arena *arena)
+{
+  if (!arena) return 0;
+  return arena->used;
+}
+
+internal void
+print_arena_stats(Arena *arena, const char *label)
+{
+  if (!arena) {
+    LOG_INFO("%s: NULL arena", label ? label : "Arena");
+    return;
+  }
+
+  LOG_INFO("%s: %zu/%zu bytes used (%.1f%%)", 
+           label ? label : "Arena",
+           arena->used, 
+           arena->capacity,
+           arena->capacity > 0 ? (double)arena->used / arena->capacity * 100.0 : 0.0);
+}
