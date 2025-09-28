@@ -251,12 +251,12 @@ rotate_z_m4(f32 angle) {
 }
 
 internal  m4 
-mul_m4(m4 a, m4 b) {
+mul_m4(const m4 *a, const m4 *b) {
   m4 result = {0};
   for (int i = 0; i < 4; i++) {
     for (int j = 0; j < 4; j++) {
       for (int k = 0; k < 4; k++) {
-        result.m[i * 4 + j] += a.m[i * 4 + k] * b.m[k * 4 + j];
+        result.m[i * 4 + j] += a->m[i * 4 + k] * b->m[k * 4 + j];
       }
     }
   }
@@ -264,12 +264,12 @@ mul_m4(m4 a, m4 b) {
 }
 
 internal  v4 
-mul_m4v4(m4 m, v4 v) {
+mul_m4v4(const m4 *m, const v4 v) {
   return (v4){
-    m.m[0] * v.x + m.m[4] * v.y + m.m[8]  * v.z + m.m[12] * v.w,
-    m.m[1] * v.x + m.m[5] * v.y + m.m[9]  * v.z + m.m[13] * v.w,
-    m.m[2] * v.x + m.m[6] * v.y + m.m[10] * v.z + m.m[14] * v.w,
-    m.m[3] * v.x + m.m[7] * v.y + m.m[11] * v.z + m.m[15] * v.w
+    m->m[0] * v.x + m->m[4] * v.y + m->m[8]  * v.z + m->m[12] * v.w,
+    m->m[1] * v.x + m->m[5] * v.y + m->m[9]  * v.z + m->m[13] * v.w,
+    m->m[2] * v.x + m->m[6] * v.y + m->m[10] * v.z + m->m[14] * v.w,
+    m->m[3] * v.x + m->m[7] * v.y + m->m[11] * v.z + m->m[15] * v.w
   };
 }
 

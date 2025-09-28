@@ -14,7 +14,7 @@ arena_new(usize capacity)
 
   if (!result.base) {
     LOG_ERROR("Failed to allocate Arena backing memory");
-    return (Arena){0};
+    return (Arena){0}; 
   }
 
 #if ARENA_ZERO_MEM
@@ -76,25 +76,29 @@ arena_reset(Arena *arena)
 #if ARENA_ZERO_MEM
   memset(arena->base, 0, arena->capacity);
 #endif
+  LOG_INFO("Arena cleared");
 }
 
 internal void 
-arena_reset_to(Arena *arena, usize bookmark)
+arena_reset_to(Arena *arena, const Mem_Bookmark bookmark)
 {
-  if (!arena || bookmark > arena->used) return;
+  if (!arena || bookmark.pos > arena->used) return;
 
 #if ARENA_ZERO_MEM
-  memset(arena->base + bookmark, 0, arena->used - bookmark);
+  memset(arena->base + bookmark.pos, 0, arena->used - bookmark.pos);
 #endif
+  LOG_INFO("Arena reset to %ld bytes", bookmark.pos);
 
-  arena->used = bookmark;
+  arena->used = bookmark.pos;
 }
 
-internal usize 
+internal Mem_Bookmark 
 arena_pos(Arena *arena)
 {
-  if (!arena) return 0;
-  return arena->used;
+  if (!arena) 
+    return (Mem_Bookmark) {0};
+
+  return (Mem_Bookmark) { arena->used };
 }
 
 internal void
@@ -110,4 +114,27 @@ print_arena_stats(Arena *arena, const char *label)
            arena->used, 
            arena->capacity,
            arena->capacity > 0 ? (double)arena->used / arena->capacity * 100.0 : 0.0);
+}
+
+////////////////////////////
+// ~geb: String
+
+internal String8 
+str8(u8 *str, usize size)
+{
+  String8 result = {str, size};
+  return result;
+}
+
+internal String8 
+str8_range(u8 *first, u8 *one_past_last)
+{
+  String8 result = {first, (usize)(one_past_last - first)};
+  return result;
+}
+
+internal String8 str8_zero(void)
+{
+  String8 result = {0};
+  return result;
 }

@@ -136,7 +136,7 @@
 #define MAX(x, y) (x > y ? x : y)
 #define ABS(x) ( x > 0 ? x : -x)
 
-#define CLAMP(x, min, maxl) MIN(max, MAX(min, x))
+#define CLAMP(x, min, max) MIN(max, MAX(min, x))
 #define LERP(a, b, t)       (a + t * (b - a))
 
 ////////////////////////////
@@ -185,29 +185,47 @@ struct Arena {
     usize  capacity;
 };
 
-#define arena_header_size sizeof(arena)
+typedef struct {
+  usize pos;
+} Mem_Bookmark;
 
 internal Arena arena_new(usize capacity);
 internal void  arena_delete(Arena *arena);
 internal void *arena_alloc(Arena *arena, usize size);
 internal void *arena_alloc_aligned(Arena *arena, usize size, usize alignment);
 internal void  arena_reset(Arena *arena);
-internal void  arena_reset_to(Arena *arena, usize bookmark);
-internal usize arena_pos(Arena *arena);
+internal void  arena_reset_to(Arena *arena, const Mem_Bookmark bookmark);
 internal void  print_arena_stats(Arena *arena, const char *label);
+internal Mem_Bookmark arena_pos(Arena *arena);
 
-#define arena_push_struct(arena, type) ((type*)arena_alloc_aligned((arena), sizeof(type), _alignof(type)))
-#define arena_push_array(arena, type, count) ((type*)arena_alloc_aligned((arena), sizeof(type) * (count), _alignof(type)))
+#define arena_push_struct(arena, type) ((type*)arena_alloc_aligned((arena), sizeof(type), _Alignof(type)))
+#define arena_push_array(arena, type, count) ((type*)arena_alloc_aligned((arena), sizeof(type) * (count), _Alignof(type)))
+
+////////////////////////////
+// ~geb: String
+
+typedef struct String8 String8;
+struct String8 {
+  u8 *str;
+  usize len;
+};
+
+internal String8 str8(u8 *str, usize size);
+internal String8 str8_range(u8 *first, u8 *one_past_last);
+internal String8 str8_zero(void);
+
+#define str8_lit(S) str8((u8*)(S), sizeof(S)-1)
+#define str8_fmt(str8) (i32)str8.len, str8.str
 
 ////////////////////////////
 // ~geb: logging
 
 #if DEBUG_BUILD
-# define LOG_BASE(stream, level, fmt, ...) \
-     do { \
-         fprintf(stream, "[%s] %s:%d (%s): " fmt "\n", \
-                 level, __FILE__, __LINE__, __func__, ##__VA_ARGS__); \
-     } while (0)
+# define LOG_BASE(stream, level, fmt, ...)                       \
+  do {                                                           \
+    fprintf(stream, "[%s] %s:%d (%s): " fmt "\n",                \
+            level, __FILE__, __LINE__, __func__, ##__VA_ARGS__); \
+  } while (0)
 
 # define LOG_ERROR(fmt, ...)   LOG_BASE(stderr, "ERROR", fmt, ##__VA_ARGS__)
 # define LOG_WARN(fmt, ...)    LOG_BASE(stderr, "WARN ", fmt, ##__VA_ARGS__)
