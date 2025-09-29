@@ -198,8 +198,10 @@ internal void  arena_reset_to(Arena *arena, const Mem_Bookmark bookmark);
 internal void  print_arena_stats(Arena *arena, const char *label);
 internal Mem_Bookmark arena_pos(Arena *arena);
 
-#define arena_push_struct(arena, type) ((type*)arena_alloc_aligned((arena), sizeof(type), _Alignof(type)))
-#define arena_push_array(arena, type, count) ((type*)arena_alloc_aligned((arena), sizeof(type) * (count), _Alignof(type)))
+#define arena_push_struct(arena, type) \
+  ((type*)arena_alloc_aligned((arena), sizeof(type), _Alignof(type)))
+#define arena_push_array(arena, type, count) \
+  ((type*)arena_alloc_aligned((arena), sizeof(type) * (count), _Alignof(type)))
 
 ////////////////////////////
 // ~geb: String
@@ -211,8 +213,10 @@ struct String8 {
 };
 
 internal String8 str8(u8 *str, usize size);
-internal String8 str8_range(u8 *first, u8 *one_past_last);
+internal String8 str8_slice(u8 *first, u8 *one_past_last);
 internal String8 str8_zero(void);
+internal String8 str8_cpy(Arena *arena, String8 src);
+internal bool    char_isspace(char c);
 
 #define str8_lit(S) str8((u8*)(S), sizeof(S)-1)
 #define str8_fmt(str8) (i32)str8.len, str8.str
@@ -228,8 +232,8 @@ internal String8 str8_zero(void);
   } while (0)
 
 # define LOG_ERROR(fmt, ...)   LOG_BASE(stderr, "ERROR", fmt, ##__VA_ARGS__)
-# define LOG_WARN(fmt, ...)    LOG_BASE(stderr, "WARN ", fmt, ##__VA_ARGS__)
-# define LOG_INFO(fmt, ...)    LOG_BASE(stdout, "INFO ", fmt, ##__VA_ARGS__)
+# define LOG_WARN(fmt,  ...)    LOG_BASE(stderr, "WARN ", fmt, ##__VA_ARGS__)
+# define LOG_INFO(fmt,  ...)    LOG_BASE(stdout, "INFO ", fmt, ##__VA_ARGS__)
 # define LOG_DEBUG(fmt, ...)   LOG_BASE(stdout, "DEBUG", fmt, ##__VA_ARGS__)
 #else
 # define LOG_ERROR(fmt, ...)   ((void)0)

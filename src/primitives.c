@@ -18,7 +18,7 @@ ray_vs_triangle(const Ray ray, const Triangle tri)
   v3 pvec = cross_v3(dir, edge2);
   f32 det = dot(edge1, pvec);
 
-  if (det > -EPSILON_F32 && det < EPSILON_F32) {
+  if (det < EPSILON_F32)  {
     result.check = false;
     return result;
   }

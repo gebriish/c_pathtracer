@@ -4,6 +4,6 @@
 
 #include "primitives.h"
 
-internal Mesh load_mesh_obj(const char* path);
+internal Mesh load_mesh_obj(Arena *arena, const char* path);
 
 #endif

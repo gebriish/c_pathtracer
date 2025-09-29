@@ -46,6 +46,7 @@ internal void *
 arena_alloc_aligned(Arena *arena, usize size, usize alignment)
 {
   if (!arena || !arena->base) return NULL;
+  LOG_INFO("Alloc request %ld-bytes", size);
 
   usize prev_used = arena->used;
   usize current_pos  = ALIGN_UP(prev_used, alignment);
@@ -60,7 +61,6 @@ arena_alloc_aligned(Arena *arena, usize size, usize alignment)
   void *result = arena->base + current_pos;
   arena->used = current_pos + size_aligned;
 
-  LOG_INFO("Alloc request %ld-bytes", size);
   LOG_INFO("|\tbump incremented :  %ld-bytes", arena->used - prev_used);
   LOG_INFO("|\tarena used       :  %ld-bytes", arena->used);
   return result;
@@ -127,7 +127,7 @@ str8(u8 *str, usize size)
 }
 
 internal String8 
-str8_range(u8 *first, u8 *one_past_last)
+str8_slice(u8 *first, u8 *one_past_last)
 {
   String8 result = {first, (usize)(one_past_last - first)};
   return result;
@@ -138,3 +138,25 @@ internal String8 str8_zero(void)
   String8 result = {0};
   return result;
 }
+
+internal String8 
+str8_cpy(Arena *arena, String8 src)
+{
+  String8 string = {NULL, src.len};
+  string.str = arena_alloc(arena, src.len * sizeof(u8));
+  if (!string.str) { 
+    LOG_ERROR("str8_copy Alloc failed");
+    return (String8) {0};
+  }
+
+  memcpy(string.str, src.str, src.len);
+  
+  return string;
+}
+
+
+internal bool 
+char_isspace(char c) {
+  return (c == ' ' || c == '\n' || c == '\t' || c == '\r' || c == '\f' || c == '\v');
+}
+
