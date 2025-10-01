@@ -7,6 +7,7 @@
 #include "surface.h"
 #include "primitives.h"
 #include "obj_loader.h"
+#include "render.h"
 
 //////////////////////////////
 // ~geb: thirdparty 
@@ -20,11 +21,14 @@
 #include "surface.c"
 #include "primitives.c"
 #include "obj_loader.c"
+#include "render.c"
 
-#define WIDTH  512
-#define HEIGHT 512
+#define WIDTH  1280
+#define HEIGHT 720
 #define ASPECT_RATIO ((f32)WIDTH / (f32)HEIGHT)
 #define OPT_FILE_NAME "output.png"
+#define SAMPLES 256
+#define MAX_RAY_DEPTH 5
 
 internal void 
 print_progress(int current, int total) {
@@ -44,49 +48,12 @@ print_progress(int current, int total) {
   }
 }
 
-internal Mesh 
-mesh_create_cube(Arena *arena, v3 center, f32 size) {
-  Mesh mesh = {0};
-  mesh.num_triangles = 12;
-  mesh.triangles = arena_push_array(arena, Triangle, mesh.num_triangles);
-  
-  f32 h = size / 2.0f; 
-  
-  v3 vtx0 = {center.x - h, center.y - h, center.z - h}; 
-  v3 vtx1 = {center.x + h, center.y - h, center.z - h}; 
-  v3 vtx2 = {center.x + h, center.y + h, center.z - h}; 
-  v3 vtx3 = {center.x - h, center.y + h, center.z - h}; 
-  v3 vtx4 = {center.x - h, center.y - h, center.z + h}; 
-  v3 vtx5 = {center.x + h, center.y - h, center.z + h}; 
-  v3 vtx6 = {center.x + h, center.y + h, center.z + h}; 
-  v3 vtx7 = {center.x - h, center.y + h, center.z + h}; 
-  
-  mesh.triangles[0] = (Triangle){vtx0, vtx2, vtx1};
-  mesh.triangles[1] = (Triangle){vtx0, vtx3, vtx2};
-  
-  mesh.triangles[2] = (Triangle){vtx5, vtx7, vtx4};
-  mesh.triangles[3] = (Triangle){vtx5, vtx6, vtx7};
-  
-  mesh.triangles[4] = (Triangle){vtx4, vtx3, vtx0};
-  mesh.triangles[5] = (Triangle){vtx4, vtx7, vtx3};
-  
-  mesh.triangles[6] = (Triangle){vtx1, vtx6, vtx5};
-  mesh.triangles[7] = (Triangle){vtx1, vtx2, vtx6};
-  
-  mesh.triangles[8] = (Triangle){vtx3, vtx6, vtx2};
-  mesh.triangles[9] = (Triangle){vtx3, vtx7, vtx6};
-
-  mesh.triangles[10] = (Triangle){vtx4, vtx1, vtx5};
-  mesh.triangles[11] = (Triangle){vtx4, vtx0, vtx1};
-  
-  return mesh;
-}
-
 int main() {
+
   Arena arena = arena_new(MB(64));
   Surface target = surface_new(&arena, WIDTH, HEIGHT, Format_RGB8);
   
-  v3 cam_pos     = {2.0f, 2.3f, 3.3f};
+  v3 cam_pos     = {3.0f, 3.3f, 5.3f};
   v3 look_at     = {0.0f, -0.1f, 0.0f};
   v3 cam_forward = normalize(sub(look_at, cam_pos));
   v3 world_up    = {0.0f, 1.0f, 0.0f};
@@ -99,33 +66,47 @@ int main() {
   v3 sun_dir  = (v3){1.3,2,1};
   sun_dir = normalize(sun_dir);
 
-  Mesh mesh = mesh_create_cube(&arena,(v3){0,0,0}, 2);
+  Mesh mesh = load_mesh_obj(&arena, "model.obj");
+
+  World world = {
+    .sun = {
+      .direction = {-1, -1, 0.2},
+      .color = {1.0, 1.0, 0.95},
+      .strength = 1.0               
+    },
+    .mesh = mesh,
+  };
   
   for (int y = 0; y < HEIGHT; y++) {
     for (int x = 0; x < WIDTH; x++) {
-      f32 x_n = (((f32)(x + 0.5f) / WIDTH) * 2.0f - 1.0f) * ASPECT_RATIO * tan_fov;
-      f32 y_n = (1.0f - ((f32)(y + 0.5f) / HEIGHT) * 2.0f) * tan_fov;
-      
-      v3 ray_dir = add(cam_forward, add(mul(cam_right, x_n), mul(cam_up, y_n)));
-      ray_dir = normalize(ray_dir);
-      
-      Ray pixel_ray = {
-        .from = cam_pos,
-        .to = add(cam_pos, ray_dir)
-      };
-      
-      Ray_Hit hit = ray_vs_mesh(pixel_ray, mesh);
-      
-      Pixel_RGB8 *pixel = surface_pixel_t(&target, x, y, Pixel_RGB8);
+      v3 accumulated_color = {0, 0, 0};
 
-      if (hit.check) {
-        v3 norm = ray_at(pixel_ray, hit.t);
-        
-        pixel->r = (u8)(CLAMP(norm.x, 0.0f, 1.0f) * 255);
-        pixel->g = (u8)(CLAMP(norm.y, 0.0f, 1.0f) * 255);
-        pixel->b = (u8)(CLAMP(norm.z, 0.0f, 1.0f) * 255);
-        pixel->b = (u8)(CLAMP(norm.z, 0.0f, 1.0f) * 255);
+      for (int s = 0; s < SAMPLES; s++) {
+        f32 rand_x = (f32)random_range_f64(-0.5, 0.5);
+        f32 rand_y = (f32)random_range_f64(-0.5, 0.5);
+
+        f32 x_n = (((f32)(x + 0.5f + rand_x) / WIDTH) * 2.0f - 1.0f) * ASPECT_RATIO * tan_fov;
+        f32 y_n = (1.0f - ((f32)(y + 0.5f + rand_y) / HEIGHT) * 2.0f) * tan_fov;
+
+        v3 ray_dir = add(cam_forward, add(mul(cam_right, x_n), mul(cam_up, y_n)));
+        ray_dir = normalize(ray_dir);
+
+        Ray pixel_ray = {
+          .from = cam_pos,
+          .to = add(cam_pos, ray_dir)
+        };
+
+        v3 sample_color = ray_color(pixel_ray, &world, MAX_RAY_DEPTH);
+
+        accumulated_color = add(accumulated_color, sample_color);
       }
+      accumulated_color = mul(accumulated_color, 1.0f / SAMPLES);
+      accumulated_color = tonemap_aces(accumulated_color);
+
+      Pixel_RGB8 *pixel = surface_pixel_t(&target, x, y, Pixel_RGB8);
+      pixel->r = (u8)(CLAMP(accumulated_color.x, 0.0f, 1.0) * 255.0f);
+      pixel->g = (u8)(CLAMP(accumulated_color.y, 0.0f, 1.0) * 255.0f);
+      pixel->b = (u8)(CLAMP(accumulated_color.z, 0.0f, 1.0) * 255.0f);
     }
     print_progress(y, HEIGHT);
   }

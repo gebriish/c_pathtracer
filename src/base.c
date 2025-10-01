@@ -9,7 +9,8 @@ arena_new(usize capacity)
   Arena result = {
     .used = 0,
     .capacity = capacity,
-    .base = malloc(capacity)
+    .base = malloc(capacity),
+    .has_parent = false,
   };
 
   if (!result.base) {
@@ -24,12 +25,33 @@ arena_new(usize capacity)
   return result;
 }
 
+
+internal Arena 
+arena_new_scratch(Arena *parent, usize capacity)
+{
+  Arena result = {
+    .used = 0,
+    .capacity = capacity,
+    .base = arena_alloc(parent, capacity),
+    .has_parent = true
+  };
+
+  if (!result.base) {
+    LOG_ERROR("Failed to allocate Arena backing memory");
+    return (Arena){0}; 
+  }
+
+  return result;
+}
+
 internal void 
 arena_delete(Arena *arena) 
 {
-  if (!arena || !arena->base) return;
+  if (!arena) return;
 
-  free(arena->base);
+  if (!arena->has_parent && arena->base) {
+    free(arena->base);
+  }
 
 #if ARENA_ZERO_MEM
   *arena = (Arena){0};
@@ -46,7 +68,7 @@ internal void *
 arena_alloc_aligned(Arena *arena, usize size, usize alignment)
 {
   if (!arena || !arena->base) return NULL;
-  LOG_INFO("Alloc request %ld-bytes", size);
+  LOG_INFO("Alloc request %zu bytes", size);
 
   usize prev_used = arena->used;
   usize current_pos  = ALIGN_UP(prev_used, alignment);
@@ -56,13 +78,13 @@ arena_alloc_aligned(Arena *arena, usize size, usize alignment)
     LOG_ERROR("Arena ran out of space");
     return NULL;
   }
-  
 
-  void *result = arena->base + current_pos;
+
+  void *result = (void *)(arena->base + current_pos);
   arena->used = current_pos + size_aligned;
 
-  LOG_INFO("|\tbump incremented :  %ld-bytes", arena->used - prev_used);
-  LOG_INFO("|\tarena used       :  %ld-bytes", arena->used);
+  LOG_INFO("|\tbump incremented :  %zu bytes", arena->used - prev_used);
+  LOG_INFO("|\tarena used       :  %zu bytes", arena->used);
   return result;
 }
 
@@ -87,7 +109,7 @@ arena_reset_to(Arena *arena, const Mem_Bookmark bookmark)
 #if ARENA_ZERO_MEM
   memset(arena->base + bookmark.pos, 0, arena->used - bookmark.pos);
 #endif
-  LOG_INFO("Arena reset to %ld bytes", bookmark.pos);
+  LOG_INFO("Arena reset to %zu bytes", bookmark.pos);
 
   arena->used = bookmark.pos;
 }
@@ -150,7 +172,7 @@ str8_cpy(Arena *arena, String8 src)
   }
 
   memcpy(string.str, src.str, src.len);
-  
+
   return string;
 }
 

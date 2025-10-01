@@ -1,5 +1,6 @@
 #ifndef LINALG_H
 #define LINALG_H
+
 #include "base.h"
 
 typedef struct v2 v2;

@@ -12,7 +12,6 @@
 ////////////////////////////
 // ~geb: context cracking
 
-
 #ifndef DEBUG_BUILD
 #define DEBUG_BUILD 1
 #endif
@@ -139,6 +138,14 @@
 #define CLAMP(x, min, max) MIN(max, MAX(min, x))
 #define LERP(a, b, t)       (a + t * (b - a))
 
+#if COMPILER_CLANG || COMPILER_GCC
+# define force_inline inline __attribute__((always_inline))
+#elif COMPILER_CL
+# define force_inline __forceinline
+#else
+# define force_inline inline
+#endif
+
 ////////////////////////////
 // ~geb: type shorthands
 
@@ -180,9 +187,10 @@ STATIC_ASSERT(sizeof(f64) == 8, "float64 size missmatch");
 
 typedef struct Arena Arena;
 struct Arena {
-    u8    *base;
-    usize  used;
-    usize  capacity;
+  u8    *base;
+  usize  used;
+  usize  capacity;
+  bool   has_parent;
 };
 
 typedef struct {
@@ -190,6 +198,7 @@ typedef struct {
 } Mem_Bookmark;
 
 internal Arena arena_new(usize capacity);
+internal Arena arena_new_scratch(Arena *parent, usize capacity);
 internal void  arena_delete(Arena *arena);
 internal void *arena_alloc(Arena *arena, usize size);
 internal void *arena_alloc_aligned(Arena *arena, usize size, usize alignment);
@@ -241,5 +250,17 @@ internal bool    char_isspace(char c);
 # define LOG_INFO(fmt, ...)    ((void)0)
 # define LOG_DEBUG(fmt, ...)   ((void)0)
 #endif
+
+
+
+force_inline f64 
+random_f64() {
+  return (f64)rand() / (f64)RAND_MAX; // [0,1]
+}
+
+force_inline f64 
+random_range_f64(f64 min, f64 max) {
+  return min + (max - min) * random_f64();
+}
 
 #endif
