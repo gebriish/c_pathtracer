@@ -27,7 +27,7 @@
 #define HEIGHT 720
 #define ASPECT_RATIO ((f32)WIDTH / (f32)HEIGHT)
 #define OPT_FILE_NAME "output.png"
-#define SAMPLES 256
+#define SAMPLES 8
 #define MAX_RAY_DEPTH 5
 
 internal void 
