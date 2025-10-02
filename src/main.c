@@ -27,7 +27,7 @@
 #define HEIGHT 720
 #define ASPECT_RATIO ((f32)WIDTH / (f32)HEIGHT)
 #define OPT_FILE_NAME "output.png"
-#define SAMPLES 8
+#define SAMPLES 32
 #define MAX_RAY_DEPTH 5
 
 internal void 
@@ -70,7 +70,7 @@ int main() {
 
   World world = {
     .sun = {
-      .direction = {-1, -1, 0.2},
+      .direction = {-1, -1, 0.5},
       .color = {1.0, 1.0, 0.95},
       .strength = 1.0               
     },

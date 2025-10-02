@@ -43,12 +43,22 @@ ray_vs_triangle(const Ray ray, const Triangle tri)
   f32 t = dot(edge2, qvec) * invDet;
 
   if (t > EPSILON_F32) {
+    f32 w = 1.0f - u - v;
+
+    v3 normal = add(
+      add(
+        mul(tri.normal0, w), 
+        mul(tri.normal1, u)
+      ), 
+      mul(tri.normal2, v)
+    );
+
     result.check = true;
     result.t = t;
     result.u = u;
     result.v = v;
-    result.w = 1.0f - u - v;
-    result.normal = normalize(cross_v3(edge1, edge2));
+    result.w = w;
+    result.normal = normalize(normal);
   } else {
     result.check = false;
   }

@@ -22,6 +22,9 @@ struct Triangle {
   v3 vertex0;
   v3 vertex1;
   v3 vertex2;
+  v3 normal0;
+  v3 normal1;
+  v3 normal2;
 };
 
 typedef struct Mesh Mesh;

@@ -252,7 +252,6 @@ internal bool    char_isspace(char c);
 #endif
 
 
-
 force_inline f64 
 random_f64() {
   return (f64)rand() / (f64)RAND_MAX; // [0,1]
