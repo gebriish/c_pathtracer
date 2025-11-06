@@ -251,7 +251,6 @@ internal bool    char_isspace(char c);
 # define LOG_DEBUG(fmt, ...)   ((void)0)
 #endif
 
-
 force_inline f64 
 random_f64() {
   return (f64)rand() / (f64)RAND_MAX; // [0,1]
@@ -259,7 +258,7 @@ random_f64() {
 
 force_inline f64 
 random_range_f64(f64 min, f64 max) {
-  return min + (max - min) * random_f64();
+	return min + (max - min) * random_f64();
 }
 
 #endif
